@@ -26,8 +26,10 @@ const canvas=document.getElementById('world')
 const loader=document.getElementById('load')
 const saveKey='shikhar-passo-sera-1'
 function settings(){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+  const touch=matchMedia('(pointer:coarse)').matches
   const p={
-    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!matchMedia('(prefers-reduced-motion: reduce)').matches,motion:!matchMedia('(prefers-reduced-motion: reduce)').matches,
+    sky:0,weather:0,layout:0,difficulty:0,camera:0,car:0,assist:0,gearbox:0,quality:0,dynamic:true,frameLimit:0,traffic:true,hands:true,imperial:true,vibration:false,cinematic:!reduced,motion:!reduced&&!touch,
     steering:0,reach:1,controlSize:1,contrast:1,leftPedals:false,
     muted:false,track:0,rival:0,sfx:.8,music:.38,fps:false,best:0,paints:lineup.map(c=>c.tint),designs:lineup.map(()=>designFor())
   }
@@ -216,12 +218,12 @@ export class Strada {
     const rate=frameRates[this.prefs.frameLimit]||60
     if(!this.plan||q!==this.plan.profile||rate!==this.plan.rate){
       g.images?.select(q)
-      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate)
+      this.plan=resolutionPlan(profiles[q],g.canvas.clientWidth,g.canvas.clientHeight,devicePixelRatio,rate,g.handheld)
       Object.assign(this.plan,{profile:q,rate})
       this.autoScale=this.plan.initial
       this.cooldown=0
     }
-    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic)
+    const {view,scale,mirrorScale,driving}=pixelBudget(q,this.autoScale,this.still,this.prefs.dynamic,g.handheld)
     if(g.view!==view||g.scale!==scale||g.mirrorScale!==mirrorScale||g.adaptive!==driving){
       this.workTimer?.reset()
       g.setFidelity(view,scale,mirrorScale,driving)
@@ -374,10 +376,11 @@ export class Strada {
     const target=frameRates[this.prefs.frameLimit]||60
     if(!f.start){f.start=now;return}
     f.count++
-    // Include every interval in displayed FPS. Use only normal frame
-    // intervals to decide whether fewer shaded pixels would actually help.
-    if(dt>0&&dt<.157){
-      f.steady++;f.seconds+=dt
+    // Include every interval in displayed FPS. Clamp long frames instead of
+    // dropping them so sustained low FPS (< 6.4 FPS) still triggers downscaling.
+    if(dt>0){
+      const sample=Math.min(dt,.5)
+      f.steady++;f.seconds+=sample
       if(dt*target>1.32)f.lag++
       if(dt*target<1.08)f.fast++
     }

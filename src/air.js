@@ -75,7 +75,7 @@ export const airPass=/*glsl*/`
   float shafts(vec3 viewRay,float farMeter,float seed){
     float len=min(74.,farMeter);
     float facing=dot(viewRay,lightView);
-    if(len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
+    if(airQuality<.57||len<2.||inside>.92||weatherRain>.945||facing<-.67)return 0.;
     vec3 ray=viewRay*(.5*len);
     // The scattering integral must follow the same two light maps as
     // the road. Changing the light projection instantly left a flash in
@@ -146,6 +146,7 @@ export const applyAir=/*glsl*/`
     return vec3(m.xy,1.)*weight;
   }
   vec2 nearby(vec2 uv,float depth){
+    if(airQuality<.57)return vec2(0.);
     vec2 tap=airPixel*.698;
     vec3 samples=airTap(uv,depth)*1.324;
     if(airQuality<.69){

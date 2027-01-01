@@ -275,7 +275,7 @@ export class Renderer {
     }
     if(!adaptive&&this.adaptive&&this.sunCache.resolution!==view.shadow)this.force=true
     this.adaptive=adaptive
-    const {paint:size,atlas}=effectPlan(view,scale,adaptive)
+    const {paint:size,atlas}=effectPlan(view,scale,adaptive,0,this.handheld)
     this.sunCache.resolution=atlas
     if(this.cubeTarget.width!==size){
       this.cubeTarget.setSize(size,size)
@@ -294,10 +294,10 @@ export class Renderer {
     this.camera.aspect=ratio
     this.camera.updateProjectionMatrix()
     const reconstruct=this.reconstruct!==false&&this.adaptive&&this.view!==profiles[1]&&!exportPixels
-    const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct)
+    const [outW,outH]=outputExtent(w,h,this.width,this.height,devicePixelRatio,reconstruct,this.handheld)
     if(this.canvas.width!==outW||this.canvas.height!==outH)this.r.setSize(outW,outH,false)
     this.mainTarget.setSize(w,h)
-    const {detail:density}=effectPlan(this.view,this.scale,this.adaptive,exportPixels)
+    const {detail:density}=effectPlan(this.view,this.scale,this.adaptive,exportPixels,this.handheld)
     this.optics.resize(w,h,density,outW,outH)
     // Resolve subpixel rails and wires while stopped. During a drive the
     // temporal resolve and the dynamic resolution budget share this work.
@@ -518,7 +518,8 @@ export class Renderer {
     const cube=this.cubeCam
     cube.position.copy(this.car.position);cube.position.y+=1.224
     this.nature.selectPass(2)
-    if(this.force||Math.abs(this.probeMark-d)>10){
+    const fullCube=this.force||Math.abs(this.probeMark-d)>(this.handheld?120:10)
+    if(fullCube){
       cube.update(this.r,this.scene)
       this.nextFace=0
     }else{
@@ -533,14 +534,14 @@ export class Renderer {
   }
   mirror(d){
     const u=this.u,cam=this.camera,c=this.mirrorCamera
-    const dir=new V(Math.sin(heading(d)),0,-Math.cos(heading(d)))
-    const lateral=new V(-dir.z,0,dir.x)
-    const normal=new V(0,1,0).addScaledVector(dir,-grade(d)).addScaledVector(lateral,-bank(d)).normalize()
+    const dir=(this._mDir||=new V()).set(Math.sin(heading(d)),0,-Math.cos(heading(d)))
+    const lateral=(this._mLat||=new V()).set(-dir.z,0,dir.x)
+    const normal=(this._mNorm||=new V()).set(0,1,0).addScaledVector(dir,-grade(d)).addScaledVector(lateral,-bank(d)).normalize()
     const plane=roadPoint(d)
-    const h=cam.position.clone().sub(plane).dot(normal)
+    const h=(this._mTmp||=new V()).copy(cam.position).sub(plane).dot(normal)
     c.position.copy(cam.position).addScaledVector(normal,-2*h)
     c.up.set(0,1,0).applyQuaternion(cam.quaternion).reflect(normal)
-    c.lookAt(cam.getWorldDirection(new V()).reflect(normal).add(c.position))
+    c.lookAt(cam.getWorldDirection(this._mTmp).reflect(normal).add(c.position))
     c.fov=cam.fov+4;c.aspect=cam.aspect;c.near=cam.near;c.far=cam.far
     c.view=cam.view
     c.updateProjectionMatrix();c.updateMatrixWorld()
@@ -612,7 +613,7 @@ export class Renderer {
     const request=this.sunCache.begin(d,this.lightMark,this.scale,this.u.clock.value,this.force,still||!!orbit)
     this.sunCache.advance(this.u,d,this.u.clock.value,!!request)
     if(request)this.shadow(request)
-    this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view)
+    this.basin.update(this.r,this.camera,this.force||this.prevView!==this.camIndex,!!orbit,this.view,this.handheld)
     // Puddles keep their world-space projection between refreshes.
     // Always refresh on cuts and every time the viewpoint changes abruptly.
     const reframe=this.force||this.prevView!==this.camIndex||!!orbit!==this.hadOrbit||
@@ -622,11 +623,12 @@ export class Renderer {
     const schedule=reflectionSchedule(this.frame,skip,moving,!!request,
       Math.abs(this.mirrorMark-d),Math.abs(s.yaw-this.mirrorYaw),Math.abs(this.probeMark-d),
       this.frame-this.roadFrame,this.frame-this.paintFrame)
-    if(this.force||schedule&2){
+    const mobileLive=this.handheld&&this.adaptive&&!still&&!orbit
+    if(this.force||(schedule&2)&&(!mobileLive||this.frame-this.paintFrame>=3)){
       this.reflections(d)
       this.paintFrame=this.frame
     }
-    if(reframe||(schedule&1)&&this.u.damp.value>.001){
+    if(reframe||(schedule&1)&&this.u.damp.value>.001&&(!mobileLive||this.frame-this.roadFrame>=4)){
       this.roadFrame=this.frame
       this.mirror(d)
       this.mirrorMark=d
@@ -641,7 +643,8 @@ export class Renderer {
       this.cockpit.reflect(this.r,this.scene,s,this.car,reframe)
       // Auto's zero is a request for the adaptive atlas, not unlit trim.
       const sunWidth=this.view.shadow||this.shadowTex?.width||0
-      this.cockpit.sunMap.update(this.r,moving?Math.min(2048,sunWidth):sunWidth,!!orbit,reframe,moving)
+      const cabinCap=mobileLive?1024:2048
+      this.cockpit.sunMap.update(this.r,moving||mobileLive?Math.min(cabinCap,sunWidth):sunWidth,!!orbit,reframe,moving)
     }
     this.nature.selectPass(0)
     this.optics.expose(this.camera,this.car,time,reframe,still||!!orbit||time===0,this.motion,0,this.lens)

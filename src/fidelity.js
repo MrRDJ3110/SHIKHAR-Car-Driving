@@ -17,7 +17,7 @@ export const profiles=Object.freeze([
   preset('Ultra',  1.17, 6720000, .875,  512,1.28, 3840,  1.38,  1410,709,1235,126,37.5,336,  1.83)
 ])
 export const qualityNames=profiles.map(q=>q.label)
-export function pixelBudget(index,adaptive,parked,dynamic=index===0){
+export function pixelBudget(index,adaptive,parked,dynamic=index===0,handheld=false){
   const view=profiles[index]||profiles[0]
   const ceiling=view.scale||1
   const driving=dynamic&&!parked
@@ -27,6 +27,7 @@ export function pixelBudget(index,adaptive,parked,dynamic=index===0){
   // A wet road only samples the low frequencies of the reflection.
   // Scale this pass separately while protecting the finest preset at rest.
   if(driving&&scale<1)mirrorScale=Math.min(mirrorScale,.219+scale*.363)
+  if(handheld&&driving&&index<=1)mirrorScale=Math.min(mirrorScale,.26)
   return {view,scale,mirrorScale,driving}
 }
 
@@ -47,12 +48,13 @@ export function screenScale(width,height,dpr,scale,maxPixels){
 // World placement, coverage and lens are independent of off-screen buffers.
 // The light can cover 76 m with a 30 mm texel while the moving view is
 // sub-HD. Changes are amortized at the next complete shadow publication.
-export function effectPlan(view,scale,adaptive,exportPixels=0){
+export function effectPlan(view,scale,adaptive,exportPixels=0,handheld=false){
   const driven=adaptive&&!exportPixels
   const air=view.air||scale
-  const detail=driven?Math.min(air,.545+scale*.471):air
-  const atlas=driven&&scale<.88?Math.min(view.shadow,scale<.673?2560:3072):view.shadow
-  const paint=driven&&scale<.896?Math.min(view.probe,scale<.673?224:288):view.probe
+  const mobile=handheld&&driven
+  const detail=mobile?Math.min(air,.52):driven?Math.min(air,.545+scale*.471):air
+  const atlas=mobile?Math.min(view.shadow||1024,1024):driven&&scale<.88?Math.min(view.shadow,scale<.673?2560:3072):view.shadow
+  const paint=mobile?Math.min(view.probe||128,128):driven&&scale<.896?Math.min(view.probe,scale<.673?224:288):view.probe
   return {detail,atlas,paint}
 }
 

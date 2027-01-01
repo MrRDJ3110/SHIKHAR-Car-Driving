@@ -150,7 +150,7 @@ const resolve=/*glsl*/`
     vec3 prevRGB=center+from/max(1.,peak);
     history*=1.-.41*smoothstep(1.31,5.,peak);
     vec3 base=C;
-    if(contrast>.056&&(airQuality>.72||contrast>.125)){
+    if(airQuality>=.57&&contrast>.056&&(airQuality>.72||contrast>.125)){
       vec3 NW=texture2D(mainColor,uv0+v-h).rgb;
       vec3 NE=texture2D(mainColor,uv0+v+h).rgb;
       vec3 SW=texture2D(mainColor,uv0-v-h).rgb;
@@ -201,7 +201,7 @@ const scatter=/*glsl*/`
     float acc=0.;
     vec2 ray=lightUV.xy-uv;
     float distance2=dot(ray*vec2(aspect,1.),ray*vec2(aspect,1.));
-    if(lightUV.z>.3&&distance2<1.6){
+    if(airQuality>=.57&&lightUV.z>.3&&distance2<1.6){
       float t0=noise(gl_FragCoord.xy)-.5;
       int steps=airQuality<.746?10:airQuality<.87?14:18;
       float stride=18./float(steps);
@@ -411,9 +411,12 @@ export class Optics{
   }
   finish(r){
     const [filter,isolate,scatter,film,air]=this.passes
-    this.u.previousAir.value=this.previousAir.texture
-    r.setRenderTarget(this.localAir);r.render(air,this.camera)
-    this.u.localAir.value=this.localAir.texture
+    const useAir=this.u.airQuality.value>=.57
+    if(useAir){
+      this.u.previousAir.value=this.previousAir.texture
+      r.setRenderTarget(this.localAir);r.render(air,this.camera)
+      this.u.localAir.value=this.localAir.texture
+    }
     this.u.accumulated.value=this.previous.texture
     r.setRenderTarget(this.current);r.render(filter,this.camera)
     // Defocused headlamps should not grow a sharp second image at the
@@ -425,8 +428,10 @@ export class Optics{
     r.setRenderTarget(this.scatter);r.render(scatter,this.camera)
     this.u.accumulated.value=this.current.texture
     r.setRenderTarget(null);r.render(film,this.camera)
-    const tmp=this.previousAir
-    this.previousAir=this.localAir;this.localAir=tmp
+    if(useAir){
+      const tmp=this.previousAir
+      this.previousAir=this.localAir;this.localAir=tmp
+    }
     const prev=this.previous
     this.previous=this.current;this.current=prev
   }

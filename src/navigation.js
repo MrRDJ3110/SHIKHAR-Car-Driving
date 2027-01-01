@@ -34,7 +34,24 @@ export function compass(canvas,chart){
   const bezel=c.createLinearGradient(22,0,153,196)
   bezel.addColorStop(0,'#fffdf4cb');bezel.addColorStop(.43,'#fffefa5d');bezel.addColorStop(1,'#e1e9ed48')
   let index,track
+  let lastSize=0
+  const syncSize=()=>{
+    const css=canvas.clientWidth||0
+    if(!css)return
+    const dpr=Math.min(globalThis.devicePixelRatio||1,1.5)
+    const px=Math.min(448,Math.max(128,Math.round(css*dpr)))
+    if(px!==lastSize&&(canvas.width!==px||canvas.height!==px)){
+      lastSize=px
+      canvas.width=canvas.height=px
+      const scale=px/200
+      c.setTransform(scale,0,0,scale,0,0)
+      c.lineCap=c.lineJoin='round'
+    }else if(px!==lastSize){
+      lastSize=px
+    }
+  }
   return (s,k)=>{
+    syncSize()
     const d=s.d,pos=roadPoint(d,s.l),a=heading(d)+s.camYaw*.42
     const scale=.374-.093*clamp(Math.abs(s.vel)/66,0,1)
     const rc=Math.cos(a),rs=Math.sin(a)

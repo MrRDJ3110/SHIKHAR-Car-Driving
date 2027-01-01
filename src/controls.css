@@ -70,17 +70,18 @@
   #hud.leftPedals .instruments{bottom:calc(var(--safeB) + var(--u)*1.23 + 9px)}
   #hud.leftPedals .navigator{bottom:calc(var(--safeB) + var(--u)*1.74 + 6px)}
   #hud .corner{right:var(--safeR)}
-  #hud .quick{margin-right:0;border-radius:2rem;height:42px;padding:0 4px;gap:0;align-items:center;margin-top:-6px;background:#0e151d75;filter:none}
-  #hud .quick button{height:42px;width:42px;color:#fff}
+  #hud .quick{margin-right:0;border-radius:2rem;height:44px;padding:0 2px;gap:0;align-items:center;margin-top:-6px;background:#0e151d75;filter:none}
+  #hud .quick button{height:44px;width:44px;min-width:44px;min-height:44px;color:#fff}
   #hud .quick button svg{width:1.18rem;height:1.18rem}
   #hud .quick button.pressed{color:var(--gold)}
   #hud .quick i{opacity:.5}
+  #hud #speedFace,#hud .waypoint{filter:none}
   #hud .objective{left:var(--safeL)}
   #hud .objectiveTitle{line-height:1}
   #hud .nextLeg{margin-top:.31em}
   #hud #place{font-size:.77em;letter-spacing:.1em}
   #hud #remain{font-size:.86em}
-  #hud #fps{font-size:12px;top:42px}
+  #hud #fps{font-size:12px;top:44px}
   #hud .instruments #gear{font-size:max(12px,.107em)}
   #hud .assists{font-size:max(.053em,10px)}
   #hud #signal{font-size:max(13px,.8em);max-width:85vw;white-space:normal;line-height:1.22}
@@ -92,8 +93,8 @@
   #hud[data-size="2"]{--u:clamp(45px,13.4vw,65px)}
   #touch .touchShift{bottom:calc(var(--safeB) + 1.85 * var(--u))}
   #touch>div{gap:.3rem}
-  #hud .quick{margin-right:-5px}
-  #hud .quick button{width:38px}
+  #hud .quick{margin-right:-4px;padding-inline:0}
+  #hud .quick button{width:44px;height:44px}
   #hud .routeUnit{min-width:0}
   #hud .nextLeg{gap:.4em}
   #hud #remain{padding-left:.2em}
@@ -106,7 +107,7 @@
   #hud:is([data-size]){--u:43px;--type:13px;--foot:10px}
   #touch button.pedal{width:46px}
   #touch .handSlide{width:119px}
-  #hud .quick button{width:35px}
+  #hud .quick button{width:44px;height:44px}
   #hud .quick{margin-right:0;padding-inline:0}
   #hud .objectiveTitle{gap:.47em}
 }

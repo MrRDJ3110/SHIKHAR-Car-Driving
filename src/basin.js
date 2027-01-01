@@ -160,9 +160,13 @@ function parse(buffer,material){
 
 // Silhouette refresh distance, squared. The projected chart remains
 // stable between updates. The shortest interval is for passing piers.
-export function reflectionBudget(d,view,around){
+export function reflectionBudget(d,view,around,handheld=false){
   const close=!!ranges(d,bridges,108)
   const crossings=close||!!ranges(d,bridges,526)
+  if(handheld&&!around){
+    const width=256
+    return {crossings,width,height:Math.round(width*.51),threshold:close?121:625}
+  }
   const level=view?.probe??256
   const width=level>420?1056:level>340?884:level>285?736:level<224?392:524
   const height=Math.round(width*.51)
@@ -188,7 +192,7 @@ class Basin{
     u.lagoMap={value:this.target.texture}
     u.lagoVP={value:new T.Matrix4()}
   }
-  update(r,camera,force,all,view){
+  update(r,camera,force,all,view,handheld=false){
     const c=this.cam,eye=camera.position,u=this.u
     this.root.visible=all||u.under.value<.9
     if(!this.root.visible)return
@@ -201,7 +205,7 @@ class Basin{
     // The projected UVs use the stored pass camera, even between refreshes.
     const delta=eye.distanceToSquared(this.lastPos)
     const similarity=Math.abs(camera.quaternion.dot(this.q))
-    const q=reflectionBudget(u.odometer.value,view,all)
+    const q=reflectionBudget(u.odometer.value,view,all,handheld)
     const resize=q.width!==this.target.width||q.height!==this.target.height
     const fovChanged=Math.abs(c.fov-camera.fov-14)>1.52||Math.abs(c.aspect-camera.aspect)>.021
     if(!force&&!resize&&!fovChanged&&this.drawSpans===q.crossings&&delta<q.threshold&&similarity>.9987)return

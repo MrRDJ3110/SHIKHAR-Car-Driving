@@ -51,8 +51,8 @@ export const reconstruct=/*glsl*/`
     return vec4(mix(current,prior,history),encodeDepth(z));
   }
 `
-export function outputExtent(w,h,cssW,cssH,dpr,adaptive){
-  if(!adaptive)return [w,h]
+export function outputExtent(w,h,cssW,cssH,dpr,adaptive,handheld=false){
+  if(!adaptive||handheld)return [w,h]
   // Hold a stable presentation size on a given display as the shading
   // grid changes. Never try to reconstruct more than 1.53x in one axis.
   const scale=Math.min(1.53,Math.sqrt(1190000/(w*h)),dpr*cssW/w,dpr*cssH/h)
